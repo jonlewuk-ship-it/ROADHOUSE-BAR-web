@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Roadhouse Festival — Demo Reel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--bk:#030303;--fl:#E84820;--em:#F5A623;--pu:#8B5CF6;--cr:#F0E6D3;--pk:#FF2D7B;--cy:#00F0FF;--gr:#39FF14}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bk);font-family:'Barlow Condensed',sans-serif;color:var(--cr)}
+
+/* PRELOADER */
+#pre{position:fixed;inset:0;z-index:9999;background:var(--bk);display:flex;align-items:center;justify-content:center;flex-direction:column;transition:opacity 1s}
+#pre.done{opacity:0;pointer-events:none}
+#pre h1{font-family:'Oswald';font-size:clamp(1.5rem,5vw,3rem);font-weight:700;text-transform:uppercase;letter-spacing:.15em;background:linear-gradient(90deg,var(--fl),var(--pk),var(--pu),var(--cy),var(--fl));background-size:300%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:gradShift 1.5s linear infinite}
+#pre p{font-size:.5rem;letter-spacing:.8em;text-transform:uppercase;color:rgba(240,230,211,.3);margin-top:.5rem}
+@keyframes gradShift{0%{background-position:0}100%{background-position:100%}}
+
+/* CANVASES */
+#laserCanvas{position:fixed;inset:0;z-index:1;pointer-events:none}
+#particleCanvas{position:fixed;inset:0;z-index:2;pointer-events:none}
+
+/* FLASH + STROBE */
+#flash{position:fixed;inset:0;z-index:90;pointer-events:none;opacity:0;mix-blend-mode:screen}
+#discoOverlay{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .1s}
+
+/* SLIDES */
+.slide{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;opacity:0;visibility:hidden;padding:env(safe-area-inset-top,1.5rem) 1.5rem env(safe-area-inset-bottom,1.5rem)}
+.slide.active{opacity:1;visibility:visible;z-index:6}
+
+/* TRANSITIONS */
+.slide.t-zoomIn{animation:zoomIn 1s cubic-bezier(.22,1,.36,1) forwards}
+.slide.t-zoomOut{animation:zoomOut .6s ease-in forwards}
+.slide.t-glitchIn{animation:glitchIn .7s steps(10) forwards}
+.slide.t-glitchOut{animation:glitchOut .4s steps(6) forwards}
+.slide.t-spinIn{animation:spinIn 1s cubic-bezier(.22,1,.36,1) forwards}
+.slide.t-wipeIn{animation:wipeIn .8s ease-out forwards}
+.slide.t-wipeOut{animation:wipeOut .5s ease-in forwards}
+.slide.t-shatterIn{animation:shatterIn .9s cubic-bezier(.22,1,.36,1) forwards}
+.slide.t-dropIn{animation:dropIn .8s cubic-bezier(.34,1.56,.64,1) forwards}
+.slide.t-fadeIn{animation:fadeIn 1.2s ease forwards}
+.slide.t-fadeOut{animation:fadeOut .5s ease forwards}
+
+@keyframes zoomIn{0%{opacity:0;transform:scale(2.5);filter:blur(30px) brightness(2)}100%{opacity:1;transform:scale(1);filter:blur(0) brightness(1)}}
+@keyframes zoomOut{to{opacity:0;transform:scale(.2);filter:blur(20px)}}
+@keyframes glitchIn{0%{opacity:0;transform:skewX(40deg) scaleY(2);filter:hue-rotate(180deg) saturate(5)}20%{opacity:1;transform:skewX(-15deg) scaleY(.7)}40%{transform:skewX(8deg) scaleY(1.1);filter:hue-rotate(90deg)}60%{transform:skewX(-3deg)}80%{transform:skewX(1deg);filter:hue-rotate(0)}100%{transform:skewX(0) scaleY(1);filter:hue-rotate(0) saturate(1)}}
+@keyframes glitchOut{0%{opacity:1}30%{transform:skewX(20deg);filter:hue-rotate(90deg) saturate(4)}100%{opacity:0;transform:skewX(-40deg) scaleX(0);filter:hue-rotate(180deg)}}
+@keyframes spinIn{0%{opacity:0;transform:rotate(180deg) scale(0);filter:blur(20px)}100%{opacity:1;transform:rotate(0) scale(1);filter:blur(0)}}
+@keyframes wipeIn{0%{opacity:1;clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}
+@keyframes wipeOut{0%{clip-path:inset(0 0 0 0)}100%{opacity:0;clip-path:inset(0 0 0 100%)}}
+@keyframes shatterIn{0%{opacity:0;transform:perspective(800px) rotateY(90deg);filter:brightness(3)}100%{opacity:1;transform:perspective(800px) rotateY(0);filter:brightness(1)}}
+@keyframes dropIn{0%{opacity:0;transform:translateY(-120vh) rotate(-15deg)}100%{opacity:1;transform:translateY(0) rotate(0)}}
+@keyframes fadeIn{0%{opacity:0;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+@keyframes fadeOut{to{opacity:0}}
+
+/* COMMON */
+.ey{font-size:clamp(.5rem,1vw,.65rem);letter-spacing:.7em;text-transform:uppercase;color:var(--pk);margin-bottom:.6rem}
+.big{font-family:'Oswald';font-weight:700;text-transform:uppercase;line-height:.88;text-shadow:0 0 60px rgba(232,72,32,.3)}
+
+/* INNER ELEMENT ANIMS */
+.anim-up{opacity:0;animation:animUp .8s forwards}.ad1{animation-delay:.3s}.ad2{animation-delay:.5s}.ad3{animation-delay:.7s}.ad4{animation-delay:1s}.ad5{animation-delay:1.3s}
+@keyframes animUp{0%{opacity:0;transform:translateY(40px)}100%{opacity:1;transform:translateY(0)}}
+.anim-scale{opacity:0;animation:animScale 1s forwards}
+@keyframes animScale{0%{opacity:0;transform:scale(3);filter:blur(15px)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
+.anim-typewriter{overflow:hidden;white-space:nowrap;border-right:2px solid var(--pk);animation:typeW 2s steps(30) forwards,blink .5s step-end infinite alternate;width:0}
+@keyframes typeW{to{width:100%}}
+@keyframes blink{50%{border-color:transparent}}
+
+/* IMAGE SLIDES */
+.img-bg{position:absolute;inset:0;background-size:cover;background-position:center;animation:kenBurns 6s ease-in-out forwards}
+.img-dark{position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,3,3,.6) 0%,rgba(3,3,3,.15) 40%,rgba(3,3,3,.75) 100%)}
+.img-noise{position:absolute;inset:0;opacity:.04;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.img-text{position:relative;z-index:2}
+@keyframes kenBurns{0%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+/* PROGRESS */
+#prog{position:fixed;top:0;left:0;height:3px;z-index:100;background:linear-gradient(90deg,var(--fl),var(--pk),var(--pu),var(--cy));box-shadow:0 0 20px var(--pk);transition:width .4s}
+
+/* CONTROLS */
+#ctrl{position:fixed;bottom:max(1rem,env(safe-area-inset-bottom,1rem));left:50%;transform:translateX(-50%);z-index:100;display:flex;gap:.5rem;align-items:center;background:rgba(3,3,3,.5);backdrop-filter:blur(12px);padding:.4rem .8rem;border-radius:30px;border:1px solid rgba(255,255,255,.04)}
+.cb{width:30px;height:30px;border-radius:50%;border:1px solid rgba(240,230,211,.1);background:transparent;color:var(--cr);font-size:.6rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.3s}
+.cb:hover{border-color:var(--pk);color:var(--pk)}
+.cb.on{border-color:var(--cy);color:var(--cy)}
+.dots{display:flex;gap:3px}
+.dt{width:5px;height:5px;border-radius:50%;background:rgba(240,230,211,.1);cursor:pointer;transition:.3s}
+.dt.on{background:var(--pk);box-shadow:0 0 6px var(--pk)}
+#cnt{position:fixed;bottom:max(1rem,env(safe-area-inset-bottom,1rem));right:1rem;z-index:100;font-size:.5rem;letter-spacing:.3em;color:rgba(240,230,211,.15)}
+
+/* SCREEN SHAKE */
+.shake{animation:screenShake .3s ease}
+@keyframes screenShake{0%,100%{transform:translate(0)}20%{transform:translate(-4px,3px)}40%{transform:translate(3px,-4px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-2px)}}
+
+/* COLOR BARS (bottom of image slides) */
+.color-bars{position:absolute;bottom:0;left:0;right:0;height:4px;display:flex;z-index:4}
+.color-bars span{flex:1;animation:barPulse 1.5s ease-in-out infinite alternate}
+@keyframes barPulse{0%{opacity:.3}100%{opacity:1}}
+</style>
+</head>
+<body>
+
+<!-- PRELOADER -->
+<div id="pre"><h1>Roadhouse Festival</h1><p>Loading Experience</p></div>
+
+<!-- LAYERS -->
+<canvas id="laserCanvas"></canvas>
+<canvas id="particleCanvas"></canvas>
+<div id="flash"></div>
+<div id="discoOverlay"></div>
+<div id="prog" style="width:0"></div>
+<div id="cnt"></div>
+
+<!-- ===== SLIDES ===== -->
+
+<!-- 0: INTRO -->
+<div class="slide active" data-in="t-fadeIn" data-out="t-fadeOut" data-t="2500">
+  <div class="ey anim-up">The Roadhouse Bar</div>
+  <div class="big anim-up ad1" style="font-size:clamp(1.2rem,3vw,2rem);letter-spacing:.2em;color:rgba(240,230,211,.5)">Presenta</div>
+</div>
+
+<!-- 1: TITLE DROP -->
+<div class="slide" data-in="t-zoomIn" data-out="t-zoomOut" data-t="3500">
+  <div class="big anim-scale" style="font-size:clamp(4rem,18vw,13rem);letter-spacing:-.03em;background:linear-gradient(180deg,var(--cr) 20%,rgba(240,230,211,.15));-webkit-background-clip:text;-webkit-text-fill-color:transparent">Roadhouse</div>
+  <div class="big anim-scale ad2" style="font-size:clamp(3.5rem,15vw,10rem);background:linear-gradient(90deg,var(--pk),var(--pu),var(--cy));-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 80px rgba(139,92,246,.5))">Festival</div>
+</div>
+
+<!-- 2: STAGE LIGHTS IMAGE -->
+<div class="slide" data-in="t-shatterIn" data-out="t-glitchOut" data-t="3500" data-flash="1" data-shake="1">
+  <div class="img-bg" style="background-image:url('https://images.unsplash.com/photo-1501386761578-0a55d6b86e64?w=1400&q=80')"></div>
+  <div class="img-dark"></div><div class="img-noise"></div>
+  <div class="img-text">
+    <div class="ey anim-up">Il Palco Ti Aspetta</div>
+    <div class="big anim-up ad1" style="font-size:clamp(2.5rem,8vw,5rem)">Luci.<br>Palco.<br>Adrenalina.</div>
+  </div>
+  <div class="color-bars"><span style="background:var(--fl)"></span><span style="background:var(--pk)"></span><span style="background:var(--pu)"></span><span style="background:var(--cy)"></span><span style="background:var(--em)"></span><span style="background:var(--fl)"></span></div>
+</div>
+
+<!-- 3: BATTLE -->
+<div class="slide" data-in="t-glitchIn" data-out="t-glitchOut" data-t="3000" data-shake="1">
+  <div class="ey anim-up">Pratola Serra · Irpinia</div>
+  <div class="big anim-scale ad1" style="font-size:clamp(4rem,20vw,14rem);color:var(--fl);text-shadow:0 0 120px rgba(232,72,32,.7),0 0 300px rgba(232,72,32,.3)">Battle</div>
+  <div class="big anim-up ad3" style="font-size:clamp(.8rem,2vw,1.2rem);letter-spacing:.5em;color:var(--em)">of the Bands</div>
+</div>
+
+<!-- 4: GUITAR IMAGE -->
+<div class="slide" data-in="t-wipeIn" data-out="t-wipeOut" data-t="3500" data-flash="1">
+  <div class="img-bg" style="background-image:url('https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=1400&q=80')"></div>
+  <div class="img-dark"></div><div class="img-noise"></div>
+  <div class="img-text">
+    <div class="ey anim-up">Ogni Genere Benvenuto</div>
+    <div class="big anim-up ad1" style="font-size:clamp(2rem,7vw,4.5rem)">Il Tuo Sound.<br>Il Tuo Momento.</div>
+    <div class="anim-up ad3" style="font-size:.55rem;letter-spacing:.4em;text-transform:uppercase;color:var(--em);margin-top:.8rem">Rock · Indie · Funk · Metal · Elettronica</div>
+  </div>
+  <div class="color-bars"><span style="background:var(--pu)"></span><span style="background:var(--cy)"></span><span style="background:var(--pk)"></span><span style="background:var(--em)"></span><span style="background:var(--pu)"></span><span style="background:var(--cy)"></span></div>
+</div>
+
+<!-- 5: THREE PHASES -->
+<div class="slide" data-in="t-dropIn" data-out="t-zoomOut" data-t="4500">
+  <div class="ey anim-up">Come Funziona</div>
+  <div class="big anim-up ad1" style="font-size:clamp(1.5rem,4vw,2.5rem)">Tre Fasi, Un Vincitore</div>
+  <div style="display:flex;gap:clamp(.5rem,1.5vw,1.5rem);margin-top:1.5rem;flex-wrap:wrap;justify-content:center">
+    <div class="anim-up ad2" style="width:clamp(120px,20vw,200px);padding:1.2rem .8rem;border-radius:12px;border:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.02);text-align:center;border-top:3px solid var(--fl)"><div style="font-family:Oswald;font-size:2rem;font-weight:700;color:var(--fl)">01</div><div style="font-family:Oswald;font-size:.8rem;text-transform:uppercase;margin-top:.2rem">Iscrizioni</div></div>
+    <div class="anim-up ad3" style="width:clamp(120px,20vw,200px);padding:1.2rem .8rem;border-radius:12px;border:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.02);text-align:center;border-top:3px solid var(--pk)"><div style="font-family:Oswald;font-size:2rem;font-weight:700;color:var(--pk)">02</div><div style="font-family:Oswald;font-size:.8rem;text-transform:uppercase;margin-top:.2rem">Live Battle</div></div>
+    <div class="anim-up ad4" style="width:clamp(120px,20vw,200px);padding:1.2rem .8rem;border-radius:12px;border:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.02);text-align:center;border-top:3px solid var(--cy)"><div style="font-family:Oswald;font-size:2rem;font-weight:700;color:var(--cy)">03</div><div style="font-family:Oswald;font-size:.8rem;text-transform:uppercase;margin-top:.2rem">Il Verdetto</div></div>
+  </div>
+</div>
+
+<!-- 6: MIXER IMAGE -->
+<div class="slide" data-in="t-spinIn" data-out="t-fadeOut" data-t="3200" data-flash="1">
+  <div class="img-bg" style="background-image:url('https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=1400&q=80')"></div>
+  <div class="img-dark"></div><div class="img-noise"></div>
+  <div class="img-text">
+    <div class="ey anim-up">Sound Check</div>
+    <div class="big anim-up ad1" style="font-size:clamp(2rem,7vw,4.5rem)">Amplificato.<br>Mixato.<br>Perfetto.</div>
+  </div>
+  <div class="color-bars"><span style="background:var(--gr)"></span><span style="background:var(--cy)"></span><span style="background:var(--em)"></span><span style="background:var(--gr)"></span><span style="background:var(--cy)"></span><span style="background:var(--em)"></span></div>
+</div>
+
+<!-- 7: TROPHY -->
+<div class="slide" data-in="t-zoomIn" data-out="t-glitchOut" data-t="3800" data-flash="1" data-shake="1" style="background:radial-gradient(ellipse at center,rgba(245,166,35,.06),transparent 60%)">
+  <div style="font-size:clamp(4rem,12vw,8rem);opacity:0;animation:trophyDrop 1.2s .2s forwards;filter:drop-shadow(0 0 60px rgba(245,166,35,.5))">🏆</div>
+  <div class="big anim-up ad3" style="font-size:clamp(1.8rem,5vw,3.5rem)">Un Premio<br><span style="color:var(--em)">Straordinario</span></div>
+  <div class="anim-up ad4" style="font-size:.5rem;letter-spacing:.5em;text-transform:uppercase;color:rgba(240,230,211,.3);margin-top:.8rem">Sarà Rivelato alla Battle</div>
+</div>
+
+<!-- 8: VOTE -->
+<div class="slide" data-in="t-shatterIn" data-out="t-wipeOut" data-t="4000">
+  <div class="ey anim-up">Il Verdetto</div>
+  <div class="big anim-up ad1" style="font-size:clamp(1.5rem,4vw,2.5rem);margin-bottom:1rem">Chi Decide</div>
+  <div style="display:flex;gap:1rem;align-items:center;justify-content:center">
+    <div class="anim-up ad2" style="text-align:center"><div style="font-family:Oswald;font-size:clamp(2.5rem,7vw,5rem);font-weight:700;color:var(--pu)">50%</div><div style="font-size:.5rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(240,230,211,.5)">Giuria Tecnica</div></div>
+    <div class="anim-up ad3" style="font-family:Oswald;font-size:clamp(1.5rem,3vw,2.5rem);color:var(--em)">+</div>
+    <div class="anim-up ad4" style="text-align:center"><div style="font-family:Oswald;font-size:clamp(2.5rem,7vw,5rem);font-weight:700;color:var(--pk)">50%</div><div style="font-size:.5rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(240,230,211,.5)">Voto del Pubblico</div></div>
+  </div>
+</div>
+
+<!-- 9: CROWD IMAGE -->
+<div class="slide" data-in="t-glitchIn" data-out="t-zoomOut" data-t="3200" data-flash="1" data-shake="1">
+  <div class="img-bg" style="background-image:url('https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=1400&q=80')"></div>
+  <div class="img-dark"></div><div class="img-noise"></div>
+  <div class="img-text">
+    <div class="ey anim-up">Il Pubblico Decide</div>
+    <div class="big anim-up ad1" style="font-size:clamp(2.5rem,8vw,5rem)">L'Energia<br>Sei Tu.</div>
+  </div>
+  <div class="color-bars"><span style="background:var(--pk)"></span><span style="background:var(--fl)"></span><span style="background:var(--em)"></span><span style="background:var(--pk)"></span><span style="background:var(--fl)"></span><span style="background:var(--em)"></span></div>
+</div>
+
+<!-- 10: CTA -->
+<div class="slide" data-in="t-zoomIn" data-out="t-fadeOut" data-t="6000">
+  <div class="ey anim-up">Iscrizioni Aperte</div>
+  <div class="big anim-up ad1" style="font-size:clamp(2.5rem,8vw,5rem)">Hai il<br><span style="background:linear-gradient(90deg,var(--pk),var(--pu),var(--cy));-webkit-background-clip:text;-webkit-text-fill-color:transparent">Coraggio?</span></div>
+  <div class="anim-up ad3" style="font-weight:300;font-size:clamp(.75rem,1.2vw,.9rem);color:rgba(240,230,211,.5);margin-top:.8rem;max-width:400px;line-height:1.7">Iscrivi la tua band. Conquista il palco.<br>Porta a casa il premio.</div>
+  <div class="anim-up ad4" style="margin-top:1.5rem"><a href="mailto:theroadhousebar@email.it?subject=Festival - Iscrizione" style="display:inline-flex;padding:.8rem 2rem;border:2px solid var(--pk);color:var(--cr);font-family:'Barlow Condensed';font-size:.75rem;letter-spacing:.25em;text-transform:uppercase;text-decoration:none;border-radius:50px;animation:btnP 2s ease-in-out infinite;transition:.3s" onmouseover="this.style.background='var(--pk)';this.style.color='var(--bk)'" onmouseout="this.style.background='transparent';this.style.color='var(--cr)'">Iscrivi la Tua Band</a></div>
+  <div class="anim-up ad5" style="font-size:.45rem;color:rgba(240,230,211,.2);letter-spacing:.15em;margin-top:1.5rem">The Roadhouse Bar · Pratola Serra (AV) · Sito: Tony De Palma</div>
+</div>
+
+<!-- CONTROLS -->
+<div id="ctrl">
+  <button class="cb" id="prevB" title="Prec">◀</button>
+  <div class="dots" id="dots"></div>
+  <button class="cb" id="nextB" title="Succ">▶</button>
+  <button class="cb on" id="playB" title="Play/Pausa">⏸</button>
+</div>
+
+<script>
+// === PRELOADER ===
+window.addEventListener('load',()=>setTimeout(()=>document.getElementById('pre').classList.add('done'),1500));
+
+// === SLIDESHOW ===
+const SL=document.querySelectorAll('.slide'),FL=document.getElementById('flash'),
+      PR=document.getElementById('prog'),CN=document.getElementById('cnt'),
+      DC=document.getElementById('dots'),DO=document.getElementById('discoOverlay');
+let cur=0,tmr=null,play=true;const tot=SL.length;
+
+SL.forEach((_,i)=>{const d=document.createElement('div');d.className='dt'+(i===0?' on':'');d.onclick=()=>go(i);DC.appendChild(d)});
+function updUI(){DC.querySelectorAll('.dt').forEach((d,i)=>d.classList.toggle('on',i===cur));CN.textContent=(cur+1)+'/'+tot;PR.style.width=((cur+1)/tot*100)+'%'}
+
+function resetAnims(el){el.querySelectorAll('.anim-up,.anim-scale').forEach(c=>{c.style.animation='none';c.offsetHeight;c.style.animation=''})}
+
+function flash(color,dur){FL.style.background=color||'#fff';FL.style.transition='none';FL.style.opacity='.25';requestAnimationFrame(()=>{FL.style.transition='opacity '+(dur||.4)+'s';FL.style.opacity='0'})}
+
+function go(idx){
+  if(idx===cur||idx<0||idx>=tot)return;
+  const prev=SL[cur],next=SL[idx];
+  prev.classList.remove('active',prev.dataset.in);
+  prev.classList.add(prev.dataset.out);
+
+  // Screen shake
+  if(next.dataset.shake)document.body.classList.add('shake');
+  setTimeout(()=>document.body.classList.remove('shake'),300);
+
+  // Flash on image slides
+  if(next.dataset.flash)flash('rgba(255,255,255,.8)',.3);
+
+  setTimeout(()=>{
+    prev.classList.remove(prev.dataset.out);prev.style.visibility='hidden';prev.style.opacity='0';
+    resetAnims(next);
+    next.style.visibility='visible';next.style.opacity='1';
+    next.classList.add('active',next.dataset.in);
+    cur=idx;updUI();sched();
+  },550);
+}
+function nx(){go((cur+1)%tot)}
+function pv(){go((cur-1+tot)%tot)}
+function sched(){clearTimeout(tmr);if(!play)return;tmr=setTimeout(nx,parseInt(SL[cur].dataset.t)||4000)}
+
+document.getElementById('nextB').onclick=()=>{clearTimeout(tmr);nx()};
+document.getElementById('prevB').onclick=()=>{clearTimeout(tmr);pv()};
+document.getElementById('playB').onclick=function(){play=!play;this.textContent=play?'⏸':'▶';this.classList.toggle('on',play);play?sched():clearTimeout(tmr)};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();clearTimeout(tmr);nx()}if(e.key==='ArrowLeft'){e.preventDefault();clearTimeout(tmr);pv()}});
+let tx=0;document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50){clearTimeout(tmr);d<0?nx():pv()}},{passive:true});
+updUI();sched();
+
+// === TROPHY ANIM ===
+const tStyle=document.createElement('style');
+tStyle.textContent='@keyframes trophyDrop{0%{opacity:0;transform:translateY(-80vh) rotate(-20deg) scale(.5)}60%{opacity:1;transform:translateY(10px) rotate(5deg) scale(1.1)}80%{transform:translateY(-5px) rotate(-2deg)}100%{transform:translateY(0) rotate(0) scale(1)}}@keyframes btnP{0%,100%{box-shadow:0 0 12px rgba(255,45,123,.15)}50%{box-shadow:0 0 40px rgba(255,45,123,.35)}}';
+document.head.appendChild(tStyle);
+
+// === PARTICLE CANVAS ===
+const PC=document.getElementById('particleCanvas'),PX=PC.getContext('2d');
+let pts=[];
+function rsz(){PC.width=window.innerWidth;PC.height=window.innerHeight;LC.width=window.innerWidth;LC.height=window.innerHeight}
+const LC=document.getElementById('laserCanvas'),LX=LC.getContext('2d');
+rsz();window.addEventListener('resize',rsz);
+
+class Pt{
+  constructor(){this.reset()}
+  reset(){this.x=Math.random()*PC.width;this.y=PC.height+10+Math.random()*50;this.s=Math.random()*2.5+.3;this.sy=-(Math.random()*2+.3);this.sx=(Math.random()-.5)*.6;this.o=Math.random()*.45+.15;this.d=Math.random()*.003+.0005;const cs=['#E84820','#F5A623','#FF2D7B','#8B5CF6','#00F0FF','#39FF14'];this.c=cs[Math.floor(Math.random()*cs.length)];this.w=Math.random()*Math.PI*2;this.ws=Math.random()*.03+.005}
+  update(){this.w+=this.ws;this.x+=this.sx+Math.sin(this.w)*.4;this.y+=this.sy;this.o-=this.d;if(this.o<=0||this.y<-10)this.reset()}
+  draw(){PX.save();PX.globalAlpha=this.o;PX.beginPath();PX.arc(this.x,this.y,this.s,0,Math.PI*2);PX.fillStyle=this.c;PX.shadowColor=this.c;PX.shadowBlur=this.s*8;PX.fill();PX.restore()}
+}
+const NP=window.innerWidth<768?35:80;
+for(let i=0;i<NP;i++){const p=new Pt();p.y=Math.random()*PC.height;pts.push(p)}
+
+// === LASER BEAMS ===
+const lasers=[
+  {x:.1,color:'rgba(139,92,246,',speed:.002,phase:0,width:20},
+  {x:.3,color:'rgba(255,45,123,',speed:.0015,phase:1.5,width:15},
+  {x:.5,color:'rgba(0,240,255,',speed:.003,phase:3,width:25},
+  {x:.7,color:'rgba(232,72,32,',speed:.002,phase:4.5,width:18},
+  {x:.9,color:'rgba(57,255,20,',speed:.0025,phase:6,width:12}
+];
+
+let t=0;
+function drawLasers(){
+  LX.clearRect(0,0,LC.width,LC.height);
+  lasers.forEach(l=>{
+    const sway=Math.sin(t*l.speed+l.phase)*.4;
+    const ox=l.x*LC.width;
+    const len=LC.height*1.3;
+    const a=sway;
+    const ex=ox+Math.sin(a)*len;
+    const ey=-len*.05;
+    const g=LX.createLinearGradient(ox,LC.height,ex,ey);
+    g.addColorStop(0,l.color+'.06)');
+    g.addColorStop(.4,l.color+'.02)');
+    g.addColorStop(1,l.color+'0)');
+    LX.beginPath();
+    LX.moveTo(ox-l.width/2,LC.height);
+    LX.lineTo(ex-l.width*2.5,ey);
+    LX.lineTo(ex+l.width*2.5,ey);
+    LX.lineTo(ox+l.width/2,LC.height);
+    LX.closePath();
+    LX.fillStyle=g;
+    LX.fill();
+  });
+}
+
+// === DISCO STROBE ===
+let strobeT=0;
+const discoColors=['rgba(139,92,246,.03)','rgba(255,45,123,.03)','rgba(0,240,255,.03)','rgba(232,72,32,.03)','rgba(57,255,20,.03)'];
+function disco(){
+  strobeT++;
+  if(strobeT%90===0){
+    const c=discoColors[Math.floor(Math.random()*discoColors.length)];
+    DO.style.background=c;DO.style.opacity='1';
+    setTimeout(()=>{DO.style.opacity='0'},50);
+    if(strobeT%180===0){
+      setTimeout(()=>{DO.style.background=discoColors[Math.floor(Math.random()*discoColors.length)];DO.style.opacity='1';setTimeout(()=>{DO.style.opacity='0'},40)},80);
+    }
+  }
+}
+
+// === MAIN LOOP ===
+function loop(){
+  PX.clearRect(0,0,PC.width,PC.height);
+  t++;
+  drawLasers();
+  pts.forEach(p=>{p.update();p.draw()});
+  disco();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
